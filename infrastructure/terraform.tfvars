@@ -1,0 +1,5 @@
+project_name        = "lambda-viacep"
+github_owner        = "arthur-timoteo"
+github_repository   = "search_address_by_CEP_java_lambda_s3_dynamodb_terraform"
+lambda_handler      = "com.br.LambdaViaCepHandler::handleRequest"
+lambda_package_path = "../lambda/target/lambda-1.0-SNAPSHOT.jar"
