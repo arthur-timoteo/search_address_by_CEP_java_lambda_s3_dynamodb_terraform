@@ -1,0 +1,62 @@
+name: Deploy Lambda ViaCEP
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      # --- CHECKOUT REPOSITORY ---
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # --- SET UP JAVA 17 ---
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      # --- BUILD JAVA PROJECT ---
+      - name: Build with Maven
+        run: mvn clean package -DskipTests
+
+      # --- MAKE JAR AVAILABLE TO TERRAFORM ---
+      - name: Copy JAR to infra
+        run: cp target/*.jar infra/lambda.jar
+
+      # --- SETUP TERRAFORM ---
+      - name: Install Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      # --- CONFIGURE AWS CREDENTIALS ---
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
+      # 🔥 AQUI — Passando o segredo para o Terraform
+      - name: Set GitHub Token env var for Terraform
+        run: echo "TF_VAR_github_token=${{ secrets.GITHUB_TOKEN }}" >> $GITHUB_ENV
+
+      # --- TERRAFORM INIT ---
+      - name: Terraform Init
+        working-directory: infra
+        run: terraform init
+
+      # --- TERRAFORM PLAN ---
+        # opcional se quiser bloquear deploy manualmente
+      - name: Terraform Plan
+        working-directory: infra
+        run: terraform plan -out=tfplan
+
+      # --- TERRAFORM APPLY (Automatic Deploy) ---
+      - name: Terraform Apply
+        working-directory: infra
+        run: terraform apply -auto-approve tfplan
