@@ -126,7 +126,7 @@ resource "aws_codepipeline" "project_pipeline" {
     action {
       name            = "DeployLambda"
       category        = "Deploy"
-      owner            = "ThirdParty"
+      owner           = "AWS"
       provider        = "Lambda"
       version          = "1"
       input_artifacts = ["SourceArtifact"]

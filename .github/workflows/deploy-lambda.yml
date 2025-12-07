@@ -1,7 +1,7 @@
 name: Deploy Lambda ViaCEP
 
 on:
-  push:
+  pull_request:
     branches:
       - main
 
@@ -23,11 +23,12 @@ jobs:
 
       # --- BUILD JAVA PROJECT ---
       - name: Build with Maven
+        working-directory: lambda
         run: mvn clean package -DskipTests
 
       # --- MAKE JAR AVAILABLE TO TERRAFORM ---
       - name: Copy JAR to infra
-        run: cp target/*.jar infra/lambda.jar
+        run: cp lambda/target/*.jar infrastructure/lambda.jar
 
       # --- SETUP TERRAFORM ---
       - name: Install Terraform
@@ -43,20 +44,20 @@ jobs:
 
       # 🔥 AQUI — Passando o segredo para o Terraform
       - name: Set GitHub Token env var for Terraform
-        run: echo "TF_VAR_github_token=${{ secrets.GITHUB_TOKEN }}" >> $GITHUB_ENV
+        run: echo "TF_VAR_github_token=${{ secrets.TOKEN_GITHUB }}" >> $GITHUB_ENV
 
       # --- TERRAFORM INIT ---
       - name: Terraform Init
-        working-directory: infra
+        working-directory: infrastructure
         run: terraform init
 
       # --- TERRAFORM PLAN ---
         # opcional se quiser bloquear deploy manualmente
       - name: Terraform Plan
-        working-directory: infra
+        working-directory: infrastructure
         run: terraform plan -out=tfplan
 
       # --- TERRAFORM APPLY (Automatic Deploy) ---
       - name: Terraform Apply
-        working-directory: infra
+        working-directory: infrastructure
         run: terraform apply -auto-approve tfplan
